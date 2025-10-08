@@ -5,11 +5,11 @@ Assesses technical feasibility, resource requirements, and development roadmap u
 
 import json
 from typing import Dict, List, Any
-from utils.gemini_client import assess_feasibility_with_gemini
+from utils.perplexity_client import assess_feasibility_with_perplexity, initialize_perplexity
 
 def assess_feasibility(research_data: Dict[str, Any], market_data: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Assess feasibility of commercializing the research using Gemini AI.
+    Assess feasibility of commercializing the research using Perplexity AI.
     
     Args:
         research_data: Output from research analysis agent
@@ -18,15 +18,41 @@ def assess_feasibility(research_data: Dict[str, Any], market_data: Dict[str, Any
     Returns:
         Dictionary containing feasibility assessment results
     """
-    # Use Gemini AI for feasibility assessment
-    gemini_result = assess_feasibility_with_gemini(research_data, market_data)
+    # Initialize Perplexity client
+    client = initialize_perplexity()
+    
+    # Create a summary for the feasibility assessment
+    innovations = research_data.get('innovations', [])
+    readiness_level = research_data.get('readiness_level', 0)
+    tam = market_data.get('TAM', 'N/A')
+    
+    summary = f"Innovations: {', '.join(innovations)}. TRL: {readiness_level}. Market Size: {tam}."
+    
+    # Use Perplexity AI for feasibility assessment
+    perplexity_result = assess_feasibility_with_perplexity(summary, client)
+    
+    # Extract resources with fallback values
+    resources = perplexity_result.get("resources", {})
+    if not isinstance(resources, dict):
+        resources = {}
+    
+    # Ensure resources have default values if missing
+    if not resources.get('time'):
+        resources['time'] = '18-24 months'
+    if not resources.get('team_size'):
+        resources['team_size'] = '8-12 people'
+    if not resources.get('budget'):
+        resources['budget'] = '$1.5M-$2.5M'
     
     return {
-        "roadmap": gemini_result.get("roadmap", []),
-        "resources": gemini_result.get("resources", {}),
-        "risks": gemini_result.get("risks", []),
-        "feasibility_score": gemini_result.get("feasibility_score", 5),
-        "feasibility_summary": f"Project feasibility score: {gemini_result.get('feasibility_score', 5)}/10 with {len(gemini_result.get('roadmap', []))} development phases."
+        "roadmap": perplexity_result.get("roadmap", []),
+        "resources": resources,
+        "risks": perplexity_result.get("risks", []),
+        "feasibility_score": perplexity_result.get("feasibility_score", 5),
+        "similar_startups": perplexity_result.get("similar_startups", []),
+        "success_factors": perplexity_result.get("success_factors", []),
+        "citations": perplexity_result.get("citations", []),
+        "feasibility_summary": f"Project feasibility score: {perplexity_result.get('feasibility_score', 5)}/10 with {len(perplexity_result.get('roadmap', []))} development phases."
     }
 
 # Legacy functions removed - now using Gemini AI directly

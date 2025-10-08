@@ -21,7 +21,7 @@ from agents.business_plan_agent import run_business_plan_agent
 # Import utilities
 from utils.parser import extract_text_from_pdf, clean_text, validate_text_input
 from utils.deck_generator import create_pitch_deck, generate_deck_summary
-from utils.gemini_client import initialize_gemini
+from utils.perplexity_client import initialize_perplexity
 
 # Page configuration
 st.set_page_config(
@@ -55,6 +55,15 @@ st.markdown("""
         border-radius: 0.5rem;
         box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         margin: 0.5rem 0;
+        color: #1f1f1f;
+    }
+    .metric-card h5 {
+        color: #1f77b4;
+        margin-bottom: 0.5rem;
+    }
+    .metric-card p {
+        color: #333333;
+        line-height: 1.6;
     }
     .slide-preview {
         background-color: #ffffff;
@@ -63,6 +72,17 @@ st.markdown("""
         box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         margin: 1rem 0;
         border: 1px solid #e0e0e0;
+        color: #1f1f1f;
+    }
+    .slide-preview h4 {
+        color: #1f77b4;
+        margin-bottom: 1rem;
+        border-bottom: 2px solid #e0e0e0;
+        padding-bottom: 0.5rem;
+    }
+    .slide-preview p, .slide-preview ul, .slide-preview li {
+        color: #333333;
+        line-height: 1.8;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -386,6 +406,22 @@ def step3_insights_review():
         competitors = market_data.get('competitors', [])
         for competitor in competitors:
             st.markdown(f"• {competitor}")
+        
+        # Display citations if available
+        citations = market_data.get('citations', [])
+        if citations:
+            with st.expander("📚 Data Sources", expanded=False):
+                st.markdown("Market data retrieved from:")
+                for i, citation in enumerate(citations[:10], 1):  # Show max 10 citations
+                    if isinstance(citation, dict):
+                        title = citation.get('title', 'Source')
+                        url = citation.get('url', '')
+                        if url:
+                            st.markdown(f"{i}. [{title}]({url})")
+                        else:
+                            st.markdown(f"{i}. {title}")
+                    else:
+                        st.markdown(f"{i}. {citation}")
     
     with tab3:
         st.markdown("### Feasibility Assessment")
@@ -412,6 +448,29 @@ def step3_insights_review():
             risks = feasibility_data.get('risks', [])
             for risk in risks[:5]:  # Show top 5 risks
                 st.markdown(f"• {risk}")
+        
+        # Display similar startups if available
+        similar_startups = feasibility_data.get('similar_startups', [])
+        if similar_startups:
+            st.markdown("#### Similar Startups")
+            for startup in similar_startups[:5]:
+                st.markdown(f"• {startup}")
+        
+        # Display citations if available
+        citations = feasibility_data.get('citations', [])
+        if citations:
+            with st.expander("📚 Data Sources", expanded=False):
+                st.markdown("Feasibility data retrieved from:")
+                for i, citation in enumerate(citations[:10], 1):  # Show max 10 citations
+                    if isinstance(citation, dict):
+                        title = citation.get('title', 'Source')
+                        url = citation.get('url', '')
+                        if url:
+                            st.markdown(f"{i}. [{title}]({url})")
+                        else:
+                            st.markdown(f"{i}. {title}")
+                    else:
+                        st.markdown(f"{i}. {citation}")
     
     with tab4:
         st.markdown("### Stakeholder & Investor Matching")
@@ -453,10 +512,18 @@ def step3_insights_review():
         if slides:
             st.markdown("#### Sample Slides")
             for i, slide in enumerate(slides[:3], 1):  # Show first 3 slides
+                # Escape HTML and wrap content properly
+                content = slide.get('content', '')
+                # If content is just text, wrap it in a paragraph
+                if not content.startswith('<'):
+                    content = f'<p>{content}</p>'
+                
                 st.markdown(f"""
                 <div class="slide-preview">
-                    <h4>Slide {i}: {slide['title']}</h4>
-                    {slide['content']}
+                    <h4>Slide {i}: {slide.get('title', 'Untitled')}</h4>
+                    <div style="color: #333333;">
+                        {content}
+                    </div>
                 </div>
                 """, unsafe_allow_html=True)
         
@@ -500,7 +567,7 @@ def main():
     
     # Initialize Gemini
     try:
-        model = initialize_gemini()
+        model = initialize_perplexity()
         if model:
             st.session_state.gemini_mode = "production"
             st.success("✅ Gemini AI initialized successfully!")

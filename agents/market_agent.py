@@ -5,36 +5,68 @@ Analyzes market potential, trends, and competitive landscape using Gemini AI.
 
 import json
 from typing import Dict, List, Any
-from utils.gemini_client import analyze_market_with_gemini
+from utils.perplexity_client import analyze_market_with_perplexity, initialize_perplexity
 
 def extract_market_value(market_data: Any) -> str:
     """
     Extract the actual market value from complex nested structures.
     
     Args:
-        market_data: Can be a string, dict, or other type
+        market_data: Can be a string, dict, number, or other type
     
     Returns:
         String representation of the market value
     """
+    # Handle None
+    if market_data is None:
+        return "N/A"
+    
+    # Handle simple string
     if isinstance(market_data, str):
         return market_data
-    elif isinstance(market_data, dict):
-        # If it's a dict with 'value' key, extract that
+    
+    # Handle numbers (convert to string with appropriate formatting)
+    if isinstance(market_data, (int, float)):
+        # If it's a decimal less than 10, assume it's a percentage or multiplier
+        if 0 < market_data < 10:
+            return f"{market_data*100:.1f}%"  # e.g., 0.5 -> "50.0%"
+        else:
+            return f"${market_data:,.0f}"  # e.g., 54832.3 -> "$54,832"
+    
+    # Handle dictionary structures
+    if isinstance(market_data, dict):
+        # Try common patterns that Perplexity uses
+        
+        # Pattern 1: {"amount": X, "currency": "USD billion", "year": 2030}
+        if 'amount' in market_data and 'currency' in market_data:
+            amount = market_data['amount']
+            currency = market_data.get('currency', '')
+            year = market_data.get('year', '')
+            
+            if year:
+                return f"${amount}{currency.replace('USD', '').strip()} ({year})"
+            else:
+                return f"${amount} {currency.replace('USD', '').strip()}"
+        
+        # Pattern 2: {"value": X, ...}
         if 'value' in market_data:
             return str(market_data['value'])
-        # If it's a dict with multiple market segments, try to get the first one
-        elif len(market_data) > 0:
+        
+        # Pattern 3: Try to get the first value from any key
+        if len(market_data) > 0:
             first_key = list(market_data.keys())[0]
             first_value = market_data[first_key]
-            if isinstance(first_value, dict) and 'value' in first_value:
-                return str(first_value['value'])
-            else:
-                return str(first_value)
-        else:
-            return "N/A"
-    else:
-        return str(market_data) if market_data is not None else "N/A"
+            # Recursively extract if nested
+            return extract_market_value(first_value)
+        
+        return "N/A"
+    
+    # Handle lists (take first element)
+    if isinstance(market_data, list) and len(market_data) > 0:
+        return extract_market_value(market_data[0])
+    
+    # Fallback: convert to string
+    return str(market_data)
 
 def extract_competitor_names(competitors: List[Any]) -> List[str]:
     """
@@ -62,7 +94,7 @@ def extract_competitor_names(competitors: List[Any]) -> List[str]:
 
 def analyze_market_intelligence(research_data: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Analyze market potential based on research innovations using Gemini AI.
+    Analyze market potential based on research innovations using Perplexity AI.
     
     Args:
         research_data: Output from research analysis agent
@@ -73,21 +105,39 @@ def analyze_market_intelligence(research_data: Dict[str, Any]) -> Dict[str, Any]
     innovations = research_data.get('innovations', [])
     domains = research_data.get('application_domains', [])
     
-    # Use Gemini AI for market analysis
-    gemini_result = analyze_market_with_gemini(innovations, domains)
+    # Initialize Perplexity client
+    client = initialize_perplexity()
     
-    # Extract actual values from potentially complex structures
-    tam_value = extract_market_value(gemini_result.get("TAM", "N/A"))
-    sam_value = extract_market_value(gemini_result.get("SAM", "N/A"))
-    som_value = extract_market_value(gemini_result.get("SOM", "N/A"))
+    # Create a summary for the market analysis
+    summary = f"Innovations: {', '.join(innovations)}. Application domains: {', '.join(domains)}."
+    
+    # Use Perplexity AI for market analysis
+    perplexity_result = analyze_market_with_perplexity(summary, client)
+    
+    # Extract market data from Perplexity response
+    tam_raw = perplexity_result.get("TAM") or perplexity_result.get("market_size", "N/A")
+    sam_raw = perplexity_result.get("SAM", "N/A")
+    som_raw = perplexity_result.get("SOM", "N/A")
+    
+    # Handle nested structures (Perplexity sometimes returns objects)
+    tam_value = extract_market_value(tam_raw)
+    sam_value = extract_market_value(sam_raw)
+    som_value = extract_market_value(som_raw)
+    
+    trends = perplexity_result.get("trends", [])
+    competitors = perplexity_result.get("competitors", [])
+    
+    # Extract citations if available
+    citations = perplexity_result.get("citations", [])
     
     return {
         "TAM": tam_value,
         "SAM": sam_value,
         "SOM": som_value,
-        "trends": gemini_result.get("trends", []),
-        "competitors": gemini_result.get("competitors", []),
-        "market_summary": f"Total addressable market of {tam_value} with {len(gemini_result.get('trends', []))} key trends and {len(gemini_result.get('competitors', []))} major competitors."
+        "trends": trends if isinstance(trends, list) else [],
+        "competitors": competitors if isinstance(competitors, list) else [],
+        "citations": citations if isinstance(citations, list) else [],
+        "market_summary": f"Total addressable market of {tam_value} with {len(trends)} key trends and {len(competitors)} major competitors."
     }
 
 # Legacy functions removed - now using Gemini AI directly

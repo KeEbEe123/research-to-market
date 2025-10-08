@@ -5,7 +5,8 @@ Generates comprehensive pitch deck content from all previous agent outputs using
 
 import json
 from typing import Dict, List, Any
-from utils.gemini_client import generate_business_plan_with_gemini
+from utils.perplexity_client import generate_business_plan_with_perplexity
+from utils.perplexity_client import initialize_perplexity
 
 def extract_competitor_names(competitors: List[Any]) -> List[str]:
     """
@@ -54,7 +55,10 @@ def generate_business_plan(research_data: Dict[str, Any], market_data: Dict[str,
     }
     
     # Use Gemini AI for business plan generation
-    gemini_result = generate_business_plan_with_gemini(all_agent_outputs)
+    client = initialize_perplexity()
+    gemini_result = generate_business_plan_with_perplexity(all_agent_outputs, client)
+
+    slides = create_pitch_deck_slides(research_data, market_data, feasibility_data, stakeholder_data)
     
     # Create executive summary
     executive_summary = f"""
@@ -73,12 +77,12 @@ def generate_business_plan(research_data: Dict[str, Any], market_data: Dict[str,
         "Innovations": len(research_data.get('innovations', [])),
         "Domains": len(research_data.get('application_domains', []))
     }
-    
+
     return {
-        "slides": gemini_result.get("slides", []),
+        "slides": slides,
         "executive_summary": executive_summary,
         "key_metrics": key_metrics,
-        "business_plan_summary": f"Generated comprehensive business plan with {len(gemini_result.get('slides', []))} pitch deck slides using Gemini AI."
+        "business_plan_summary": f"Generated {len(slides)} slides and business plan using Perplexity AI."
     }
 
 def create_pitch_deck_slides(research_data: Dict[str, Any], market_data: Dict[str, Any], 

@@ -186,6 +186,61 @@ def create_pitch_deck(agent_outputs: Dict[str, Any], output_path: str = "pitch_d
             ticket = investor.get('ticket_size', 'Unknown')
             story.append(Paragraph(f"{i}. {name} ({score*100:.0f}% match) - {stage} stage, {ticket}", body_style))
     
+    # Slide 8: Sources & Citations
+    story.append(Paragraph("8. Sources & Citations", heading_style))
+    story.append(Spacer(1, 10))
+    
+    # Collect all citations from agents
+    all_citations = []
+    
+    # Market agent citations
+    market_citations = market_data.get('citations', [])
+    if market_citations:
+        all_citations.extend([("Market Analysis", c) for c in market_citations])
+    
+    # Feasibility agent citations
+    feasibility_citations = feasibility_data.get('citations', [])
+    if feasibility_citations:
+        all_citations.extend([("Feasibility Assessment", c) for c in feasibility_citations])
+    
+    if all_citations:
+        story.append(Paragraph("Data sources used in this analysis:", body_style))
+        story.append(Spacer(1, 10))
+        
+        # Group citations by source type
+        seen_citations = set()
+        for i, (source_type, citation) in enumerate(all_citations, 1):
+            # Avoid duplicate citations
+            if isinstance(citation, str):
+                citation_key = citation
+            elif isinstance(citation, dict):
+                citation_key = citation.get('url', '') or citation.get('title', '')
+            else:
+                citation_key = str(citation)
+            
+            if citation_key and citation_key not in seen_citations:
+                seen_citations.add(citation_key)
+                # Format citation based on type
+                if isinstance(citation, dict):
+                    title = citation.get('title', 'Source')
+                    url = citation.get('url', '')
+                    if url:
+                        citation_text = f"{i}. {title} - {url}"
+                    else:
+                        citation_text = f"{i}. {title}"
+                elif isinstance(citation, str):
+                    citation_text = f"{i}. {citation}"
+                else:
+                    citation_text = f"{i}. {str(citation)}"
+                
+                story.append(Paragraph(citation_text, body_style))
+    else:
+        story.append(Paragraph("Analysis based on internal research and market knowledge.", body_style))
+        story.append(Paragraph("For real-time data sources, set PERPLEXITY_API_KEY environment variable.", body_style))
+    
+    story.append(Spacer(1, 20))
+    story.append(Paragraph("Note: This pitch deck was generated using AI-powered market intelligence.", body_style))
+    
     # Build PDF
     doc.build(story)
     return output_path

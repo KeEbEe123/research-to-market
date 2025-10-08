@@ -5,8 +5,8 @@ Analyzes research papers and extracts key innovations, technical readiness, and 
 
 import json
 from typing import Dict, List, Any
-from utils.gemini_client import analyze_research_with_gemini
-
+from utils.perplexity_client import analyze_research_with_perplexity
+from utils.perplexity_client import initialize_perplexity
 def analyze_research_paper(text: str) -> Dict[str, Any]:
     """
     Analyze research paper and extract key information using Gemini AI.
@@ -18,7 +18,8 @@ def analyze_research_paper(text: str) -> Dict[str, Any]:
         Dictionary containing analysis results
     """
     # Use Gemini AI for analysis
-    gemini_result = analyze_research_with_gemini(text)
+    client = initialize_perplexity()
+    gemini_result = analyze_research_with_perplexity(text, client)
     
     return {
         "innovations": gemini_result.get("innovations", []),
