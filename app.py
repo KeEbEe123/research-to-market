@@ -136,7 +136,7 @@ def display_header():
     if st.session_state.gemini_mode == "demo":
         st.warning("⚠️ Running in Demo Mode - Set GEMINI_API_KEY for real AI analysis")
     else:
-        st.success("✅ Gemini AI Active - Real AI analysis enabled")
+        st.success("✅ Perplexity AI Active - Real AI analysis enabled")
     
     st.markdown("---")
 
@@ -595,7 +595,7 @@ def main():
         model = initialize_perplexity()
         if model:
             st.session_state.gemini_mode = "production"
-            st.success("✅ Gemini AI initialized successfully!")
+            st.success("✅ Perplexity AI initialized successfully!")
         else:
             st.session_state.gemini_mode = "demo"
             st.warning("⚠️ Running in demo mode. Set GEMINI_API_KEY for full AI features.")
