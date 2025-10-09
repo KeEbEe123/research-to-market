@@ -21,6 +21,7 @@ from agents.business_plan_agent import run_business_plan_agent
 # Import utilities
 from utils.parser import extract_text_from_pdf, clean_text, validate_text_input
 from utils.deck_generator import create_pitch_deck, generate_deck_summary
+from utils.beautiful_deck_generator import create_beautiful_pitch_deck, generate_slide_html
 from utils.perplexity_client import initialize_perplexity
 
 # Page configuration
@@ -532,41 +533,39 @@ def step3_insights_review():
         deck_summary = generate_deck_summary(all_outputs)
         st.markdown(deck_summary)
         
-        # Show first few slides
+        # Show first few slides with beautiful styling
         slides = business_plan_data.get('slides', [])
         if slides:
-            st.markdown("#### Sample Slides")
+            st.markdown("#### Sample Slides Preview")
             for i, slide in enumerate(slides[:3], 1):  # Show first 3 slides
-                # Escape HTML and wrap content properly
-                content = slide.get('content', '')
-                # If content is just text, wrap it in a paragraph
-                if not content.startswith('<'):
-                    content = f'<p>{content}</p>'
-                
-                st.markdown(f"""
-                <div class="slide-preview">
-                    <h4>Slide {i}: {slide.get('title', 'Untitled')}</h4>
-                    <div style="color: #333333;">
-                        {content}
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
+                # Use beautiful HTML generator for slide preview
+                slide_html = generate_slide_html(slide)
+                st.markdown(slide_html, unsafe_allow_html=True)
         
         # Download button
         if st.button("📥 Download Full Pitch Deck (PDF)", type="primary"):
-            with st.spinner("Generating PDF..."):
+            with st.spinner("Generating beautiful pitch deck PDF..."):
                 try:
-                    pdf_path = create_pitch_deck(all_outputs)
+                    # Use the beautiful deck generator
+                    import tempfile
+                    temp_pdf = tempfile.NamedTemporaryFile(delete=False, suffix=".pdf")
+                    pdf_path = create_beautiful_pitch_deck(all_outputs, temp_pdf.name)
+                    
                     with open(pdf_path, "rb") as pdf_file:
+                        pdf_data = pdf_file.read()
                         st.download_button(
-                            label="Download PDF",
-                            data=pdf_file.read(),
-                            file_name="pitch_deck.pdf",
-                            mime="application/pdf"
+                            label="🎉 Download Beautiful Pitch Deck PDF",
+                            data=pdf_data,
+                            file_name="research_to_startup_pitch_deck.pdf",
+                            mime="application/pdf",
+                            type="primary"
                         )
-                    st.success("✅ Pitch deck generated successfully!")
+                    st.success("✅ Beautiful pitch deck generated successfully!")
+                    st.info("🎨 Your pitch deck includes professional styling, metrics boxes, and beautiful formatting.")
                 except Exception as e:
                     st.error(f"Error generating PDF: {str(e)}")
+                    import traceback
+                    st.code(traceback.format_exc())
     
     # Navigation buttons
     col1, col2, col3 = st.columns([1, 1, 1])
