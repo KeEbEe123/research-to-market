@@ -40,14 +40,39 @@ st.markdown("""
         border-radius: 0.5rem;
         margin: 0.5rem 0;
         border-left: 4px solid #1f77b4;
+        color: #1f1f1f;
+    }
+    .agent-card h4 {
+        color: #1f77b4;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+    .agent-card p {
+        color: #333333;
+        margin: 0;
+        line-height: 1.6;
     }
     .agent-completed {
         border-left-color: #2ca02c;
         background-color: #f0fff4;
+        color: #1f1f1f;
+    }
+    .agent-completed h4 {
+        color: #2ca02c;
+    }
+    .agent-completed p {
+        color: #333333;
     }
     .agent-processing {
         border-left-color: #ff7f0e;
         background-color: #fff8f0;
+        color: #1f1f1f;
+    }
+    .agent-processing h4 {
+        color: #ff7f0e;
+    }
+    .agent-processing p {
+        color: #333333;
     }
     .metric-card {
         background-color: #ffffff;
